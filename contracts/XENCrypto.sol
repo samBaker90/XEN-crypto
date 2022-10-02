@@ -84,13 +84,13 @@ contract XENCrypto is Context, IRankedMintingToken, IStakingToken, IBurnableToke
     // PRIVATE METHODS
 
     /**
-     * @dev calculates current MaxTerm based on GlobalTank
+     * @dev calculates current MaxTerm based on Global Rank
      *      (if GlobalTank crosses over TERM_AMPLIFIER_THRESHOLD)
      */
     function _calculateMaxTerm() private view returns (uint256) {
         if (globalRank > TERM_AMPLIFIER_THRESHOLD) {
             uint256 delta = globalRank.fromUInt().log_2().mul(TERM_AMPLIFIER.fromUInt()).toUInt();
-            uint256 newMax = MIN_TERM + delta;
+            uint256 newMax = MAX_TERM_START + delta * SECONDS_IN_DAY;
             return Math.min(newMax, MAX_TERM_END);
         }
         return MAX_TERM_START;
@@ -102,6 +102,7 @@ contract XENCrypto is Context, IRankedMintingToken, IStakingToken, IBurnableToke
     function _penalty(uint256 secsLate) private pure returns (uint256) {
         // =MIN(2^(daysLate+3)/window-1,100)
         uint256 daysLate = secsLate / SECONDS_IN_DAY;
+        if (daysLate > WITHDRAWAL_WINDOW_DAYS - 1) return 100;
         uint256 penalty = (uint256(1) << (daysLate + 3)) / WITHDRAWAL_WINDOW_DAYS - 1;
         return Math.min(penalty, 100);
     }
@@ -242,6 +243,13 @@ contract XENCrypto is Context, IRankedMintingToken, IStakingToken, IBurnableToke
      */
     function getCurrentAPY() external view returns (uint256) {
         return _calculateAPY();
+    }
+
+    /**
+     * @dev returns current Max Term
+     */
+    function getCurrentMaxTerm() external view returns (uint256) {
+        return _calculateMaxTerm();
     }
 
     // PUBLIC STATE-CHANGING METHODS
